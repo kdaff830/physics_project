@@ -1,0 +1,16 @@
+# Visual Studio
+/.vs/
+*.user
+*.suo
+*.VC.db
+
+# Build files
+/out/
+/build/
+
+# Local CMake settings
+CMakeUserPresets.json
+
+# Temporary files
+*.tmp
+*.log
