@@ -5,6 +5,7 @@
 *.VC.db
 
 # Build files
+build/
 /out/
 /build/
 
@@ -14,3 +15,6 @@ CMakeUserPresets.json
 # Temporary files
 *.tmp
 *.log
+
+# Mac files
+.DS_Store

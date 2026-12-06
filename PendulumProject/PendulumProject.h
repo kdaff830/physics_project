@@ -20,4 +20,5 @@ public:
 
     void Step(double dt);
     void Reset(double initialAngle);
+    void ApplyCollisionImpulse(double impulse, double leverArm);
 };

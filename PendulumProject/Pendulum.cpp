@@ -77,3 +77,8 @@ void Pendulum::Step(double dt)
     angularVelocity += dt / 6.0 *
         (k1v + 2.0 * k2v + 2.0 * k3v + k4v);
 }
+
+void Pendulum::ApplyCollisionImpulse( double impulse, double leverArm)
+{
+    angularVelocity += impulse * leverArm / GetInertia();
+}
