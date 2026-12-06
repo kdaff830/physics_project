@@ -17,7 +17,7 @@ if (WIN32)
     set(SFML_DIR   "${SFML_ROOT}/lib/cmake/SFML")
 endif()
 
-find_package(ftxui 7 CONFIG REQUIRED)
+find_package(ftxui 6 CONFIG REQUIRED)
 find_package(SFML 3 REQUIRED COMPONENTS Graphics Window System)
 
 target_link_libraries(PendulumProject PRIVATE
@@ -32,9 +32,5 @@ if (WIN32)
     add_custom_command(TARGET PendulumProject POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_directory
             "${SFML_ROOT}/bin" "$<TARGET_FILE_DIR:PendulumProject>"
-    )
-    add_custom_command(TARGET PendulumProject POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_directory
-            "${ftxui_ROOT}/bin" "$<TARGET_FILE_DIR:PendulumProject>"
     )
 endif()
