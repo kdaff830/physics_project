@@ -1,6 +1,7 @@
 ﻿
 #include "PendulumProject.h"
 #include "PendulumTests.h"
+#include "PendulumPlots.h"
 #include <SFML/Graphics.hpp>
 #include <cmath>
 #include <numbers>
@@ -8,10 +9,15 @@
 #include <sstream>
 #include <iomanip>
 
+
+
 int main()
 {
     PrintInstructions();
     RunPendulumTests();
+    std::vector<double> angle;
+    std::vector<double> omega;
+    std::string resetPosition;
 
     sf::RenderWindow window(
         sf::VideoMode({ 1000, 700 }),
@@ -30,7 +36,7 @@ int main()
     bool paused = false;
 
     const float scale = 110.f;
-    sf::Vector2f pivotPosition{ 500.f, 130.f };
+    sf::Vector2f pivotPosition{ 500.f, 230.f };
 
     sf::CircleShape disk(110.f, 120);
     disk.setFillColor(sf::Color(100, 190, 150));
@@ -53,6 +59,10 @@ int main()
 
     sf::Clock clock;
     sf::Clock titleClock;
+
+    Screen screen = Screen::Create(Dimension::Full(), Dimension::Fixed(30));
+    Scale angleScale;
+    Scale omegaScale;
 
     double accumulator = 0.0;
 
@@ -129,7 +139,7 @@ int main()
 
                 case Key::Num8:
                     initialAngle = std::min(
-                        std::numbers::pi / 2.0,
+                        std::numbers::pi,
                         initialAngle + 0.1);
                     reset = true;
                     break;
@@ -140,7 +150,7 @@ int main()
                     break;
 
                 case Key::Num0:
-                    dt = std::min(0.2, dt * 2.0);
+                    dt = std::min(0.1, dt * 2.0);
                     reset = true;
                     break;
 
@@ -219,6 +229,26 @@ int main()
             window.setTitle(title.str());
             titleClock.restart();
         }
+
+        angle.push_back(pendulum.angle);
+        omega.push_back(pendulum.angularVelocity);
+        if (angle.size() > 1000) {
+          angle.erase(angle.begin());
+          omega.erase(omega.begin());
+        }
+
+        Element document = vbox({
+            Plot(angle, "Angle(t)", angleScale) | flex,
+            Plot(omega, "Angular Velocity(t)", omegaScale) | flex,
+            text("t = " + std::to_string(simulationTime)),
+        });
+
+        screen.Clear();
+        Render(screen, document);
+
+        std::cout << resetPosition;
+        screen.Print();
+        resetPosition = screen.ResetPosition();
 
         window.clear(sf::Color(20, 24, 30));
 
