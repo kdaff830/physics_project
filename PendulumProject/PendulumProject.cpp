@@ -64,6 +64,13 @@ int main()
     Scale angleScale;
     Scale omegaScale;
 
+    Scale phaseAScale;
+    Scale phaseWScale;
+
+    sf::VertexArray trajectory(sf::PrimitiveType::LineStrip);
+
+    
+
     double accumulator = 0.0;
 
     while (window.isOpen())
@@ -238,9 +245,13 @@ int main()
         }
 
         Element document = vbox({
-            Plot(angle, "Angle(t)", angleScale) | flex,
-            Plot(omega, "Angular Velocity(t)", omegaScale) | flex,
-            text("t = " + std::to_string(simulationTime)),
+            hbox({
+                vbox({
+                    Plot(angle, "angle(t)", angleScale) | flex,
+                    Plot(omega, "angularVelocity(t)", omegaScale) | flex,
+                }) | flex,
+                PhaseTrajectory(angle, omega, phaseAScale, phaseWScale),
+            }) | flex, text("t = " + std::to_string(simulationTime)),
         });
 
         screen.Clear();
