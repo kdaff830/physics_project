@@ -29,13 +29,18 @@ int main()
 
     bool paused = false;
 
-    const float scale = 140.f;
-    sf::Vector2f pivotPosition{ 500.f, 220.f };
+    const float scale = 110.f;
+    sf::Vector2f pivotPosition{ 500.f, 130.f };
 
-    sf::CircleShape disk(140.f, 120);
+    sf::CircleShape disk(110.f, 120);
     disk.setFillColor(sf::Color(100, 190, 150));
     disk.setOutlineColor(sf::Color(160, 220, 190));
     disk.setOutlineThickness(2.f);
+
+    sf::RectangleShape rod;
+    rod.setFillColor(sf::Color(146, 153, 163));
+    rod.setOrigin({ 3.f, 0.f });
+    rod.setPosition(pivotPosition);
 
     sf::CircleShape pivot(6.f);
     pivot.setOrigin({ 6.f, 6.f });
@@ -48,6 +53,7 @@ int main()
 
     sf::Clock clock;
     sf::Clock titleClock;
+
     double accumulator = 0.0;
 
     while (window.isOpen())
@@ -57,8 +63,6 @@ int main()
         );
 
         bool reset = false;
-
-        // INPUT
 
         while (const auto event = window.pollEvent())
         {
@@ -88,7 +92,8 @@ int main()
                     break;
 
                 case Key::Num2:
-                    pendulum.mass += 0.5;
+                    pendulum.mass = std::min(
+                        20.0, pendulum.mass + 0.5);
                     reset = true;
                     break;
 
@@ -111,7 +116,8 @@ int main()
                     break;
 
                 case Key::Num6:
-                    pendulum.damping += 0.1;
+                    pendulum.damping = std::min(
+                        5.0, pendulum.damping + 0.1);
                     reset = true;
                     break;
 
@@ -147,17 +153,14 @@ int main()
         if (!window.isOpen())
             break;
 
-        // RESET
-
         if (reset)
         {
             pendulum.Reset(initialAngle);
+
             simulationTime = 0.0;
             accumulator = 0.0;
             frameTime = 0.0;
         }
-
-        // SIMULATION
 
         if (!paused)
         {
@@ -166,22 +169,24 @@ int main()
             while (accumulator >= dt)
             {
                 pendulum.Step(dt);
+
                 simulationTime += dt;
                 accumulator -= dt;
             }
         }
 
-        // GEOMETRY
-
         float r = static_cast<float>(
             pendulum.radius * scale);
 
+        float d = static_cast<float>(
+            pendulum.GetCenterDistance() * scale);
+
         float x = pivotPosition.x +
-            r * static_cast<float>(
+            d * static_cast<float>(
                 std::sin(pendulum.angle));
 
         float y = pivotPosition.y +
-            r * static_cast<float>(
+            d * static_cast<float>(
                 std::cos(pendulum.angle));
 
         disk.setRadius(r);
@@ -190,19 +195,24 @@ int main()
 
         center.setPosition({ x, y });
 
-        // WINDOW TITLE
+        rod.setSize({ 6.f, d });
+        rod.setRotation(
+            sf::radians(static_cast<float>(-pendulum.angle))
+        );
 
         if (reset || titleClock.getElapsedTime().asSeconds() >= 0.1f)
         {
             std::ostringstream title;
 
             title << std::fixed << std::setprecision(2)
-                << (paused ? "[PAUSED] " : "[RUNNING] ")
+                << (paused ? "Paused | " : "Running | ")
                 << "m=" << pendulum.mass
                 << " | R=" << pendulum.radius
+                << " | L=" << pendulum.rodLength
                 << " | k=" << pendulum.damping
                 << " | a0=" << initialAngle
                 << " | E=" << pendulum.GetEnergy()
+                << " | t=" << simulationTime
                 << std::setprecision(4)
                 << " | dt=" << dt;
 
@@ -210,10 +220,9 @@ int main()
             titleClock.restart();
         }
 
-        // RENDERING
-
         window.clear(sf::Color(20, 24, 30));
 
+        window.draw(rod);
         window.draw(disk);
         window.draw(center);
         window.draw(pivot);

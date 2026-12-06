@@ -1,3 +1,4 @@
+
 #pragma once
 
 #include "PendulumProject.h"
@@ -8,48 +9,39 @@
 
 inline void PrintInstructions()
 {
-    std::cout << R"(
-========================================
-           PENDULUM SIMULATION
-========================================
+    std::cout << R"(Pendulum simulation
 
-CONTROLS
+Controls:
+  Space - pause / resume
+  R     - reset
+  1 / 2 - mass
+  3 / 4 - disk radius
+  5 / 6 - damping
+  7 / 8 - initial angle
+  9 / 0 - time step
 
-Space - Pause / Resume
-R     - Reset simulation
+Parameters:
+  m  - mass (kg)
+  R  - disk radius (m)
+  L  - rod length (m)
+  k  - damping coefficient (N*m*s/rad)
+  a0 - initial angle (rad)
+  E  - mechanical energy (J)
+  t  - simulation time (s)
+  dt - time step (s)
 
-1 / 2 - Decrease / Increase mass
-3 / 4 - Decrease / Increase radius
-5 / 6 - Decrease / Increase damping
-7 / 8 - Decrease / Increase initial angle
-9 / 0 - Decrease / Increase time step
-
-PARAMETERS
-
-m  - Mass (kg)
-R  - Radius (m)
-k  - Damping coefficient (N*m*s/rad)
-a0 - Initial angle (rad)
-E  - Mechanical energy (J)
-dt - Simulation time step (s)
-
-PHYSICAL MODEL
-
-Uniform solid disk pivoted at its edge.
-Gravity and rotational damping.
-Runge-Kutta 4 integration method.
-
-========================================
-)" << std::endl;
+The pendulum consists of a uniform disk
+attached to a rigid massless rod.
+Motion is calculated using the RK4 method.
+)";
 }
 
 inline void RunPendulumTests()
 {
     std::cout << std::fixed << std::setprecision(10);
 
-    // TEST 1: PERIOD
-
     Pendulum p;
+
     p.damping = 0.0;
     p.Reset(0.1);
 
@@ -81,14 +73,20 @@ inline void RunPendulumTests()
         time += dt;
     }
 
-    std::cout << "\n=== PERIOD TEST ===\n";
-    std::cout << "Theoretical: " << p.GetPeriod() << " s\n";
-    std::cout << "Measured:    " << measuredPeriod << " s\n";
-    std::cout << "Error:       "
-        << std::abs(measuredPeriod - p.GetPeriod())
-        / p.GetPeriod() * 100.0 << " %\n";
+    std::cout << "\nPeriod test (a0 = 0.1 rad, k = 0)\n";
+    std::cout << "  Theoretical: " << p.GetPeriod() << " s\n";
 
-    // TEST 2: ENERGY CONSERVATION
+    if (measuredPeriod > 0.0)
+    {
+        std::cout << "  Measured:    " << measuredPeriod << " s\n";
+        std::cout << "  Difference:  "
+            << std::abs(measuredPeriod - p.GetPeriod())
+            / p.GetPeriod() * 100.0 << " %\n";
+    }
+    else
+    {
+        std::cout << "  Period could not be measured\n";
+    }
 
     p.damping = 0.0;
     p.Reset(1.2);
@@ -106,13 +104,11 @@ inline void RunPendulumTests()
             std::abs(p.GetEnergy() - initialEnergy));
     }
 
-    std::cout << "\n=== ENERGY CONSERVATION ===\n";
-    std::cout << "Initial energy: " << initialEnergy << " J\n";
-    std::cout << "Final energy:   " << p.GetEnergy() << " J\n";
-    std::cout << "Max error:      "
+    std::cout << "\nEnergy conservation (k = 0, t = 20 s)\n";
+    std::cout << "  Initial energy: " << initialEnergy << " J\n";
+    std::cout << "  Final energy:   " << p.GetEnergy() << " J\n";
+    std::cout << "  Max error:      "
         << maxError / initialEnergy * 100.0 << " %\n";
-
-    // TEST 3: DAMPING
 
     p.damping = 0.5;
     p.Reset(1.2);
@@ -122,16 +118,14 @@ inline void RunPendulumTests()
     for (int i = 0; i < 1200; ++i)
         p.Step(dt);
 
-    std::cout << "\n=== DAMPING TEST ===\n";
-    std::cout << "Initial energy: " << initialEnergy << " J\n";
-    std::cout << "Final energy:   " << p.GetEnergy() << " J\n";
-    std::cout << "Energy loss:    "
+    std::cout << "\nDamping test (k = 0.5, t = 20 s)\n";
+    std::cout << "  Initial energy: " << initialEnergy << " J\n";
+    std::cout << "  Final energy:   " << p.GetEnergy() << " J\n";
+    std::cout << "  Energy loss:    "
         << (1.0 - p.GetEnergy() / initialEnergy)
         * 100.0 << " %\n";
 
-    // TEST 4: TIME STEP
-
-    std::cout << "\n=== TIME STEP TEST ===\n";
+    std::cout << "\nTime step comparison (k = 0, t = 20 s)\n";
 
     double steps[] = {
         1.0 / 240.0,
@@ -148,7 +142,8 @@ inline void RunPendulumTests()
         initialEnergy = p.GetEnergy();
         maxError = 0.0;
 
-        int count = static_cast<int>(std::round(20.0 / step));
+        int count = static_cast<int>(
+            std::round(20.0 / step));
 
         for (int i = 0; i < count; ++i)
         {
@@ -158,11 +153,11 @@ inline void RunPendulumTests()
                 std::abs(p.GetEnergy() - initialEnergy));
         }
 
-        std::cout << "dt = " << step
-            << " s | Error = "
+        std::cout << "  dt = " << step
+            << " s, error = "
             << maxError / initialEnergy * 100.0
             << " %\n";
     }
 
-    std::cout << "\n=== TESTS COMPLETE ===\n";
+    std::cout << std::endl;
 }

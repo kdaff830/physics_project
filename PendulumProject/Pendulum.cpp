@@ -2,14 +2,23 @@
 #include <cmath>
 #include <numbers>
 
+double Pendulum::GetCenterDistance() const
+{
+    return rodLength + radius;
+}
+
 double Pendulum::GetInertia() const
 {
-    return 1.5 * mass * radius * radius;
+    double d = GetCenterDistance();
+
+    return 0.5 * mass * radius * radius + mass * d * d;
 }
 
 double Pendulum::GetAcceleration(double theta, double omega) const
 {
-    double gravityTorque = -mass * gravity * radius * std::sin(theta);
+    double gravityTorque =
+        -mass * gravity * GetCenterDistance() * std::sin(theta);
+
     double dampingTorque = -damping * omega;
 
     return (gravityTorque + dampingTorque) / GetInertia();
@@ -17,8 +26,11 @@ double Pendulum::GetAcceleration(double theta, double omega) const
 
 double Pendulum::GetEnergy() const
 {
-    double kinetic = 0.5 * GetInertia() * angularVelocity * angularVelocity;
-    double potential = mass * gravity * radius * (1.0 - std::cos(angle));
+    double kinetic =
+        0.5 * GetInertia() * angularVelocity * angularVelocity;
+
+    double potential =
+        mass * gravity * GetCenterDistance() * (1.0 - std::cos(angle));
 
     return kinetic + potential;
 }
@@ -26,7 +38,8 @@ double Pendulum::GetEnergy() const
 double Pendulum::GetPeriod() const
 {
     return 2.0 * std::numbers::pi *
-        std::sqrt(GetInertia() / (mass * gravity * radius));
+        std::sqrt(GetInertia() /
+            (mass * gravity * GetCenterDistance()));
 }
 
 void Pendulum::Reset(double initialAngle)
