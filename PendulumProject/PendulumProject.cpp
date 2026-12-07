@@ -252,6 +252,16 @@ int main() {
                     reset = true;
                     break;
 
+                case Key::K:
+                  pendulum.rodLength = std::max(0.2, pendulum.rodLength - 0.1);
+                  reset = true;
+                  break;
+
+                case Key::L:
+                  pendulum.rodLength = std::min(4.0, pendulum.rodLength + 0.1);
+                  reset = true;
+                  break;
+
                 case Key::Num5:
                     pendulum.damping = std::max(
                         0.0, pendulum.damping - 0.1);
@@ -380,25 +390,28 @@ int main() {
             titleClock.restart();
         }
 
-        angle.push_back(pendulum.angle);
-        omega.push_back(pendulum.angularVelocity);
-        if (angle.size() > 1000) {
-          angle.erase(angle.begin());
-          omega.erase(omega.begin());
+        if (!paused) {
+          angle.push_back(pendulum.angle);
+          omega.push_back(pendulum.angularVelocity);
+          if (angle.size() > 1000) {
+            angle.erase(angle.begin());
+            omega.erase(omega.begin());
+          }
+
+          Element document = vbox({
+              hbox({
+                  vbox({
+                      Plot(angle, "Angle(t)", angleScale) | flex,
+                      Plot(omega, "Angular Velocity(t)", omegaScale) | flex,
+                  }) | flex,
+                  PhaseTrajectory(angle, omega, phaseAScale, phaseWScale),
+              }) | flex,
+              text("t = " + std::to_string(simulationTime)),
+          });
+
+          screen.Clear();
+          Render(screen, document);
         }
-
-        Element document = vbox({
-            hbox({
-                vbox({
-                    Plot(angle, "angle(t)", angleScale) | flex,
-                    Plot(omega, "angularVelocity(t)", omegaScale) | flex,
-                }) | flex,
-                PhaseTrajectory(angle, omega, phaseAScale, phaseWScale),
-            }) | flex, text("t = " + std::to_string(simulationTime)),
-        });
-
-        screen.Clear();
-        Render(screen, document);
 
         std::cout << resetPosition;
         screen.Print();

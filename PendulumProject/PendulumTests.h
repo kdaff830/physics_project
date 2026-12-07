@@ -12,13 +12,18 @@ inline void PrintInstructions()
     std::cout << R"(Pendulum simulation
 
 Controls:
-  Space - pause / resume
+  P - pause / resume
   R     - reset
   1 / 2 - mass
   3 / 4 - disk radius
+  K / L - rod length
   5 / 6 - damping
   7 / 8 - initial angle
   9 / 0 - time step
+
+Player:
+  <-/-> - move
+  Space - Jump
 
 Parameters:
   m  - mass (kg)
@@ -29,10 +34,8 @@ Parameters:
   E  - mechanical energy (J)
   t  - simulation time (s)
   dt - time step (s)
-
-The pendulum consists of a uniform disk
-attached to a rigid massless rod.
-Motion is calculated using the RK4 method.
+  
+  
 )";
 }
 
