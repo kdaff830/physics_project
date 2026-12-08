@@ -12,9 +12,9 @@
 
 using namespace ftxui;
 
-constexpr int W = 100;
-constexpr int H = 100;
-
+constexpr int CanvasW = 100;
+constexpr int CanvasH = 100;
+double graph_time_limit = 5.0;
 struct Scale {
   double lo = -1.0;
   double hi = 1.0;
@@ -32,28 +32,37 @@ void Update(Scale& s, double minV, double maxV) {
   s.hi = (targetHi > s.hi) ? targetHi : s.hi + (targetHi - s.hi) * 0.05;
 }
 
-Element Plot(const std::vector<double>& y, const std::string& title, Scale& s) {
-  auto fn = [&y, &s](int width, int height) {
-    std::vector<int> out(width, 0);
-    int n = static_cast<int>(y.size());
-    int count = std::min(n, width);
-    if (count == 0) return out;
+Element Plot(const std::vector<double>& t, const std::vector<double>& y,
+             const std::string& title, Scale& s) {
 
-    auto [minIt, maxIt] = std::minmax_element(y.end() - count, y.end());
+  auto fn = [&t, &y, &s](int width, int height) {
+    std::vector<int> out(width, 0);
+    if (y.empty()) return out;
+
+    double tEnd = t.back();
+    double tStart = std::max(t.front(), tEnd - graph_time_limit);
+    size_t i0 = std::lower_bound(t.begin(), t.end(), tStart) - t.begin();
+
+    auto [minIt, maxIt] = std::minmax_element(y.begin() + i0, y.end());
     Update(s, *minIt, *maxIt);
-    for (int x = 0; x < count; ++x) {
-      double t = (y[n - count + x] - s.lo) / (s.hi - s.lo);
-      out[x] = std::clamp(static_cast<int>(t * (height - 1)), 0, height - 1);
+
+    size_t i = i0;
+    for (int x = 0; x < width; ++x) {
+      double tx = tStart + graph_time_limit * x / std::max(1, width - 1);
+      if (tx > tEnd) break;
+      while (i + 1 < t.size() && t[i + 1] <= tx) ++i;
+
+      double v = (y[i] - s.lo) / (s.hi - s.lo);
+      out[x] = std::clamp(static_cast<int>(v * (height - 1)), 0, height - 1);
     }
     return out;
   };
 
-  return vbox({text(title + GetStringScale(s)) | bold, graph(fn) | flex}) |
-         border;
+  return vbox({text(title + GetStringScale(s)) | bold, graph(fn) | flex}) | border;
 }
 
 Element PhaseTrajectory(const std::vector<double>& a, const std::vector<double>& w, Scale& sa, Scale& sw) {
-  Canvas c(W, H);
+  Canvas c(CanvasW, CanvasH);
 
   if (!a.empty()) {
     auto [aMin, aMax] = std::minmax_element(a.begin(), a.end());
@@ -62,18 +71,15 @@ Element PhaseTrajectory(const std::vector<double>& a, const std::vector<double>&
     Update(sw, *wMin, *wMax);
 
     auto px = [&](double v) {
-      return std::clamp(
-          static_cast<int>((v - sa.lo) / (sa.hi - sa.lo) * (W - 1)), 0, W - 1);
+      return std::clamp(static_cast<int>((v - sa.lo) / (sa.hi - sa.lo) * (CanvasW - 1)), 0, CanvasW - 1);
     };
 
     auto py = [&](double v) {
-      return std::clamp(
-          static_cast<int>((1.0 - (v - sw.lo) / (sw.hi - sw.lo)) * (H - 1)), 0,
-          H - 1);
+      return std::clamp(static_cast<int>((1.0 - (v - sw.lo) / (sw.hi - sw.lo)) * (CanvasH - 1)), 0, CanvasH - 1);
     };
 
-    c.DrawPointLine(0, py(0.0), W - 1, py(0.0), Color::GrayDark);
-    c.DrawPointLine(px(0.0), 0, px(0.0), H - 1, Color::GrayDark);
+    c.DrawPointLine(0, py(0.0), CanvasW - 1, py(0.0), Color::GrayDark);
+    c.DrawPointLine(px(0.0), 0, px(0.0), CanvasH - 1, Color::GrayDark);
 
     for (size_t i = 1; i < a.size(); ++i)
       c.DrawPointLine(px(a[i - 1]), py(w[i - 1]), px(a[i]), py(w[i]),

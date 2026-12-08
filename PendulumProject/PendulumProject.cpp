@@ -11,20 +11,6 @@
 #include <vector>
 #include <iomanip>
 
-
-struct PassageForecast {
-    bool found = false;
-    bool safeNow = false;
-    double waitTime = 0.0;
-    double startWindow = 0.0;
-    double crossingTime = 0.0;
-};
-
-struct PlayerPoint {
-    double x;
-    double y;
-};
-
 std::vector<PlayerPoint> PredictPlayerPath(const Player& player, double direction, double platformTop, double dt, double initialVx, double initialVy) {
     std::vector<PlayerPoint> path;
     double x = player.position.x;
@@ -33,11 +19,10 @@ std::vector<PlayerPoint> PredictPlayerPath(const Player& player, double directio
     double vy = initialVy;
     double radius = player.radius;
     double maxSpeed = player.moveSpeed;
-    double acceleration = 1200.0;
     double targetX = direction > 0.0 ? 600.0 + radius : 400.0 - radius;
     path.push_back({x, y});
-    for (int i = 0; i < 3000; i++) {
-        vx += direction * acceleration * dt;
+    for (int i = 0; i < 300; i++) {
+      vx += direction * kPlayerSpeed * dt;
         if (vx > maxSpeed) vx = maxSpeed;
         if (vx < -maxSpeed) vx = -maxSpeed;
         x += vx * dt;
@@ -63,7 +48,6 @@ std::vector<PlayerPoint> PredictPlayerPath(const Player& player, double directio
 
 PassageForecast CalculatePassage(const Pendulum& pendulum, const Player& player, sf::Vector2f pivotPosition, double scale, double platformTop) {
     PassageForecast result;
-    const double predictionDt = 0.005;
     const double horizon = std::max(8.0, 2.0 * pendulum.GetPeriod());
     double direction;
     if (player.position.x < 400.0) direction = 1.0;
@@ -123,6 +107,7 @@ int main() {
     RunPendulumTests();
     std::vector<double> angle;
     std::vector<double> omega;
+    std::vector<double> time;
     std::string resetPosition;
 
     sf::RenderWindow window(
@@ -142,7 +127,6 @@ int main() {
 
     bool paused = false;
 
-    const float scale = 110.f;
     sf::Vector2f pivotPosition{ 500.f, 257.f };
 
     sf::CircleShape disk(110.f, 120);
@@ -195,15 +179,11 @@ int main() {
 
     sf::VertexArray trajectory(sf::PrimitiveType::LineStrip);
 
-    
-
     double accumulator = 0.0;
 
     while (window.isOpen())
     {
-        double frameTime = std::min(
-            clock.restart().asSeconds(), 0.25f
-        );
+        double frameTime = std::min(clock.restart().asSeconds(), 0.25f);
 
         bool reset = false;
 
@@ -337,6 +317,26 @@ int main() {
                 player.CheckCollisionWithPlatform(platform.getGlobalBounds());
                 simulationTime += dt;
                 accumulator -= dt;
+
+                if (!time.empty() && simulationTime < time.back()) {
+                  time.clear();
+                  angle.clear();
+                  omega.clear();
+                  angleScale = Scale{};
+                  omegaScale = Scale{};
+                  phaseAScale = Scale{};
+                  phaseWScale = Scale{};
+                }
+
+                time.push_back(simulationTime);
+                angle.push_back(pendulum.angle);
+                omega.push_back(pendulum.angularVelocity);
+
+                while (time.back() - time.front() > graph_time_limit * 1.2) {
+                  time.erase(time.begin());
+                  angle.erase(angle.begin());
+                  omega.erase(omega.begin());
+                }
             }
         }
 
@@ -391,18 +391,12 @@ int main() {
         }
 
         if (!paused) {
-          angle.push_back(pendulum.angle);
-          omega.push_back(pendulum.angularVelocity);
-          if (angle.size() > 1000) {
-            angle.erase(angle.begin());
-            omega.erase(omega.begin());
-          }
-
           Element document = vbox({
               hbox({
                   vbox({
-                      Plot(angle, "Angle(t)", angleScale) | flex,
-                      Plot(omega, "Angular Velocity(t)", omegaScale) | flex,
+                      Plot(time, angle, "Angle(t)", angleScale) | flex,
+                      Plot(time, omega, "Angular Velocity(t)", omegaScale) |
+                          flex,
                   }) | flex,
                   PhaseTrajectory(angle, omega, phaseAScale, phaseWScale),
               }) | flex,

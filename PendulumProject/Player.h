@@ -1,6 +1,23 @@
 #pragma once
 #include "PendulumProject.h"
 #include <SFML/Graphics.hpp>
+#include <cmath>
+
+constexpr double kRestitution = 0.6;
+constexpr double kPlayerSpeed = 1200.0;
+
+struct PassageForecast {
+  bool found = false;
+  bool safeNow = false;
+  double waitTime = 0.0;
+  double startWindow = 0.0;
+  double crossingTime = 0.0;
+};
+
+struct PlayerPoint {
+  double x;
+  double y;
+};
 
 class Player {
 public:

@@ -1,5 +1,4 @@
 #include "Player.h"
-#include <cmath>
 
 void Player::CheckCollisionWithPendulum(Pendulum& pendulum, sf::Vector2f pivotPosition, double scale) {
   double d = pendulum.GetCenterDistance();
@@ -31,10 +30,10 @@ void Player::CheckCollisionWithPendulum(Pendulum& pendulum, sf::Vector2f pivotPo
   if (relativeVelocity >= 0.0) return;
 
   double leverArm = rx * ny - ry * nx;
-  double restitution = 0.2;
+ 
   double effectiveMass = 1.0 / mass + leverArm * leverArm / pendulum.GetInertia();
 
-  double impulse = -(1.0 + restitution) * relativeVelocity / effectiveMass;
+  double impulse = -(1.0 + kRestitution) * relativeVelocity / effectiveMass;
   velocity.x += static_cast<float>(impulse * nx / mass * scale);
   velocity.y += static_cast<float>(impulse * ny / mass * scale);
 
@@ -42,7 +41,7 @@ void Player::CheckCollisionWithPendulum(Pendulum& pendulum, sf::Vector2f pivotPo
 }
 
 void Player::Step(double dt, const sf::FloatRect& platform) {
-  velocity.x += moveDirection * 1200.0 * dt;
+  velocity.x += moveDirection * kPlayerSpeed * dt;
   if (velocity.x > moveSpeed) velocity.x = moveSpeed;
   if (velocity.x < -moveSpeed) velocity.x = -moveSpeed;
   velocity.y += gravity * dt;
